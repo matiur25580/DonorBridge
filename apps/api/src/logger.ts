@@ -1,0 +1,1 @@
+import pino from "pino";import {env} from "./config.js";export const logger=pino({level:env.LOG_LEVEL,redact:{paths:["req.headers.authorization","req.headers.cookie","password","passwordHash","token","refreshToken","email"],censor:"[REDACTED]"},base:{service:"donorbridge-api",environment:env.NODE_ENV}});
