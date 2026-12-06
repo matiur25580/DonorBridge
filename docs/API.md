@@ -1,8 +1,8 @@
-# API reference — Milestone 2
+# API reference — Milestone 3
 
 Base path: `/api/v1`. JSON request/response bodies. Protected routes require `Authorization: Bearer <accessToken>`.
 
-## Authentication
+## Authentication and workspace
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -12,28 +12,37 @@ Base path: `/api/v1`. JSON request/response bodies. Protected routes require `Au
 | POST | `/auth/logout` | Revoke supplied refresh token |
 | GET | `/me` | Current verified membership and tenant counts |
 
-Registration accepts `name`, `email`, `password` (12–128 chars) and `organizationName`. Login accepts email and password. Access tokens expire after 15 minutes; refresh sessions are stored as SHA-256 token hashes and expire after 30 days. A refresh token is single-use.
-
-## Supporters
+## Supporters and campaigns
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/donors?page=1&limit=20&q=&status=` | Tenant-scoped, paginated directory |
-| POST | `/donors` | Create supporter record (owner/admin/fundraiser) |
-| PATCH | `/donors/:id` | Update supporter fields (owner/admin/fundraiser) |
-| DELETE | `/donors/:id` | Archive supporter (owner/admin) |
-
-Fields: `firstName`, `lastName`, optional `email`, `phone`, `preferredContact` (email/phone/none) and `consentToContact`. Contact preference is not enabled unless consent is explicitly recorded. Delete is a soft archive.
-
-## Campaigns
-
-| Method | Path | Purpose |
-|---|---|---|
+| GET | `/donors?page=1&limit=20&q=&status=` | Tenant-scoped, paginated supporter directory |
+| POST | `/donors` | Create supporter (owner/admin/fundraiser) |
+| PATCH | `/donors/:id` | Update supporter fields |
+| DELETE | `/donors/:id` | Soft archive supporter (owner/admin) |
 | GET | `/campaigns?page=1&limit=20&status=` | Tenant-scoped campaign list |
-| POST | `/campaigns` | Create a draft campaign (owner/admin/fundraiser) |
-| PATCH | `/campaigns/:id/status` | Change lifecycle state |
+| POST | `/campaigns` | Create draft campaign |
+| PATCH | `/campaigns/:id/status` | Apply validated campaign lifecycle transition |
 
-Campaign creation accepts name, description, integer `goalAmountMinor`, three-letter currency, and optional ISO dates. Valid transitions: draft→active; active→paused/completed; paused→active/completed. Completed is terminal.
+## Contribution ledger
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/contributions?page=1&limit=20&status=&donorId=&campaignId=&from=&to=` | Tenant-scoped, paginated contribution ledger |
+| POST | `/contributions` | Record a manually confirmed contribution (owner/admin/fundraiser) |
+| POST | `/contributions/:id/void` | Void a recorded entry with a mandatory reason (owner/admin) |
+
+Creation accepts `donorId`, optional `campaignId`, integer `amountMinor`, three-letter `currency`, `channel` (`cash`, `bank_transfer`, `cheque`, `card_terminal`, `other`), optional ISO `receivedAt`, optional `externalReference` and optional `note`. The API requires an active supporter in the authenticated organization. A linked campaign must belong to that organization and be active or completed; its currency must match the contribution. The generated `contributionCode` is an internal identifier, not a receipt or tax certificate.
+
+Contributions are immutable after recording except for a one-way void operation by an owner/admin. Voiding requires a reason and is audited. Voided entries remain visible when filtering by status but are excluded from all fundraising totals. There is no hard-delete or amount-edit endpoint.
+
+## Fundraising intelligence
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/fundraising/summary?from=&to=` | Currency-separated totals, monthly trend and campaign performance |
+
+Summary amounts are integer minor units and remain grouped by currency; the API never combines unlike currencies into a misleading single total. Only non-voided manual entries are included. Campaign summaries include linked contributions only; unassigned contributions remain in currency totals and monthly trend.
 
 ## Audit and platform
 
@@ -46,4 +55,8 @@ Campaign creation accepts name, description, integer `goalAmountMinor`, three-le
 
 ## Tenant and authorization model
 
-The API ignores any client-supplied organization identifier. Access-token organization claims are checked against the current user and live organization membership on each protected request; role is read from that membership rather than trusted from the token. All donor, campaign and audit queries include the authenticated organization ID. Errors use a stable `error.code` and `error.message` envelope. JSON body limit is 256 KB.
+The API ignores any client-supplied organization identifier. Access-token organization claims are checked against the current user and live organization membership on every protected request; role is read from that membership rather than trusted from the token. All donor, campaign, contribution and audit queries include the authenticated organization ID. Cross-tenant resource identifiers therefore do not return records belonging to another organization. Errors use a stable `error.code` and `error.message` envelope. JSON body limit is 256 KB.
+
+## Financial and compliance boundaries
+
+Contribution entries represent operator-recorded information, not independently verified settlement. No payment processor, bank feed, card data collection, recurring debit, accounting ledger, reconciliation, tax receipt generation or regulatory reporting integration is implemented. Do not store card numbers, bank credentials, tax identifiers or sensitive beneficiary data. Use synthetic records only.

@@ -16,6 +16,13 @@ Typed MERN monorepo, React 19 + Vite, Express 5 + TypeScript, MongoDB/Mongoose, 
 - Campaign creation, goal/currency validation and explicit draft/active/paused/completed transitions.
 - Organization-scoped audit event history and a functional React workspace.
 
+### M3 — Contribution ledger and fundraising intelligence
+- Tenant-scoped, manually recorded contribution ledger linked to active supporters and optional campaigns.
+- Integer minor-unit amounts, explicit currency and recorded channel/date; internal contribution codes are not tax receipts.
+- Append-oriented correction through owner/admin voiding with mandatory reason; no hard-delete or silent amount edits.
+- Currency-aware fundraising totals, monthly trend and campaign performance summaries derived only from recorded, non-voided entries.
+- React contribution workspace, role-aware workflows, audit events, API tests and operational/privacy documentation.
+
 ## Stack
 React 19, TypeScript, Vite, Node.js 22, Express 5, MongoDB 8, Mongoose 8, Zod, Pino, Vitest, Supertest and GitHub Actions.
 
@@ -45,6 +52,8 @@ Checks: `npm run typecheck`, `npm test`, `npm run build`, `npm audit --omit=dev`
 - `GET /api/v1/me`
 - `GET|POST /api/v1/donors`, `PATCH|DELETE /api/v1/donors/:id`
 - `GET|POST /api/v1/campaigns`, `PATCH /api/v1/campaigns/:id/status`
+- `GET|POST /api/v1/contributions`, `POST /api/v1/contributions/:id/void`
+- `GET /api/v1/fundraising/summary`
 - `GET /api/v1/audit-events` (owner/admin)
 - `GET /api/v1/health/live`, `GET /api/v1/health/ready`, `GET /api/v1/platform`
 
@@ -56,4 +65,4 @@ This milestone is an engineering prototype, not a payment processor, CRM integra
 
 Known hardening gaps: browser tokens are stored in localStorage by the prototype UI; production should move refresh credentials to Secure, HttpOnly, SameSite cookies with CSRF protection and a reviewed session design. Add rate limiting, MFA/SSO, account recovery, invitation workflows, membership management, transactional provisioning, stronger audit retention/immutability, backup/restore drills and DB-backed tenant-isolation/concurrency tests before production. Audit records are append-oriented by application convention, not tamper-proof. Refresh sessions expire by TTL cleanup; authorization is rechecked against live membership for every access token request.
 
-No payment gateway, bank feed, tax receipt, recurring debit, donor communication, CRM, accounting or regulator integration is implemented. Campaign goals are planning values, not collected contributions or verified fundraising totals.
+No payment gateway, bank feed, tax receipt generation, recurring debit, donor communication, CRM, accounting or regulator integration is implemented. Contribution records are manual operator-entered records and do not independently verify settlement or reconcile with a bank. Campaign goals are planning values, not collected contributions or verified fundraising totals.
