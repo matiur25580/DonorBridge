@@ -1,4 +1,4 @@
-# API reference — Milestone 3
+# API reference — Milestone 4
 
 Base path: `/api/v1`. JSON request/response bodies. Protected routes require `Authorization: Bearer <accessToken>`.
 
@@ -24,27 +24,33 @@ Base path: `/api/v1`. JSON request/response bodies. Protected routes require `Au
 | POST | `/campaigns` | Create draft campaign |
 | PATCH | `/campaigns/:id/status` | Apply validated campaign lifecycle transition |
 
-## Contribution ledger
+## Contribution ledger and fundraising intelligence
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/contributions?page=1&limit=20&status=&donorId=&campaignId=&from=&to=` | Tenant-scoped, paginated contribution ledger |
-| POST | `/contributions` | Record a manually confirmed contribution (owner/admin/fundraiser) |
-| POST | `/contributions/:id/void` | Void a recorded entry with a mandatory reason (owner/admin) |
-
-Creation accepts `donorId`, optional `campaignId`, integer `amountMinor`, three-letter `currency`, `channel` (`cash`, `bank_transfer`, `cheque`, `card_terminal`, `other`), optional ISO `receivedAt`, optional `externalReference` and optional `note`. The API requires an active supporter in the authenticated organization. A linked campaign must belong to that organization and be active or completed; its currency must match the contribution. The generated `contributionCode` is an internal identifier, not a receipt or tax certificate.
-
-Contributions are immutable after recording except for a one-way void operation by an owner/admin. Voiding requires a reason and is audited. Voided entries remain visible when filtering by status but are excluded from all fundraising totals. There is no hard-delete or amount-edit endpoint.
-
-## Fundraising intelligence
-
-| Method | Path | Purpose |
-|---|---|---|
+| GET | `/contributions?page=1&limit=20&status=&donorId=&campaignId=&from=&to=` | Tenant-scoped contribution ledger |
+| POST | `/contributions` | Record a manual contribution (owner/admin/fundraiser) |
+| POST | `/contributions/:id/void` | Void a record with mandatory reason (owner/admin) |
 | GET | `/fundraising/summary?from=&to=` | Currency-separated totals, monthly trend and campaign performance |
 
-Summary amounts are integer minor units and remain grouped by currency; the API never combines unlike currencies into a misleading single total. Only non-voided manual entries are included. Campaign summaries include linked contributions only; unassigned contributions remain in currency totals and monthly trend.
+Contribution entries are operator-entered records, not independently verified settlements. Amounts use integer minor units and remain grouped by currency. Voided entries remain auditable but are excluded from summaries. Internal contribution codes are not receipts.
 
-## Audit and platform
+## Donor stewardship
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/stewardship/tasks?page=1&limit=20&status=&assignedTo=` | Tenant-scoped, paginated follow-up tasks |
+| POST | `/stewardship/tasks` | Create task (owner/admin/fundraiser) |
+| PATCH | `/stewardship/tasks/:id/status` | Advance a task lifecycle (owner/admin/fundraiser) |
+| GET | `/stewardship/summary` | Counts by status, overdue, due soon and assigned-to-me |
+
+Task creation accepts `donorId`, optional `campaignId`, optional `assignedTo`, `taskType` (`thank_you`, `contact_follow_up`, `data_review`, `campaign_review`), `title`, optional `description`, `priority` (`low`, `normal`, `high`) and ISO `dueAt`. When no assignee is supplied, the current user is assigned. Any explicit assignee must be an active member of the same organization.
+
+Outreach task types (`thank_you` and `contact_follow_up`) require a non-archived supporter with a recorded consent timestamp and a non-`none` contact preference. Data/campaign review tasks do not initiate contact. Task transitions are open→in_progress/cancelled and in_progress→open/completed/cancelled; completed and cancelled are terminal. Fundraisers may update only tasks assigned to them; owner/admin may update any task in their organization.
+
+The API creates and tracks work only. It does not send email/SMS, place calls, automate marketing or sync with external CRM tools.
+
+## Audit, health and platform
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -55,8 +61,8 @@ Summary amounts are integer minor units and remain grouped by currency; the API 
 
 ## Tenant and authorization model
 
-The API ignores any client-supplied organization identifier. Access-token organization claims are checked against the current user and live organization membership on every protected request; role is read from that membership rather than trusted from the token. All donor, campaign, contribution and audit queries include the authenticated organization ID. Cross-tenant resource identifiers therefore do not return records belonging to another organization. Errors use a stable `error.code` and `error.message` envelope. JSON body limit is 256 KB.
+The API ignores client-supplied organization identifiers. Access-token organization claims are checked against the current user and live organization membership on every protected request; role is read from that membership rather than trusted from the token. Donor, campaign, contribution, stewardship and audit queries include the authenticated organization ID. Errors use a stable `error.code` and `error.message` envelope. JSON body limit is 256 KB.
 
-## Financial and compliance boundaries
+## Financial and privacy boundaries
 
-Contribution entries represent operator-recorded information, not independently verified settlement. No payment processor, bank feed, card data collection, recurring debit, accounting ledger, reconciliation, tax receipt generation or regulatory reporting integration is implemented. Do not store card numbers, bank credentials, tax identifiers or sensitive beneficiary data. Use synthetic records only.
+No payment processor, bank feed, reconciliation, tax receipt generation, recurring debit, accounting ledger or regulatory reporting integration is implemented. Do not store card numbers, bank credentials, tax identifiers or sensitive beneficiary data. Use synthetic records only. Contact tasks are not a complete consent-management or communication platform.
