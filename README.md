@@ -23,6 +23,13 @@ Typed MERN monorepo, React 19 + Vite, Express 5 + TypeScript, MongoDB/Mongoose, 
 - Currency-aware fundraising totals, monthly trend and campaign performance summaries derived only from recorded, non-voided entries.
 - React contribution workspace, role-aware workflows, audit events, API tests and operational/privacy documentation.
 
+### M4 — Consent-aware donor stewardship
+- Tenant-scoped donor follow-up tasks with type, priority, due date, optional campaign and organization-member assignment.
+- Outreach task creation requires a recorded contact consent timestamp and a permitted contact preference.
+- Explicit open → in-progress → completed/cancelled lifecycle with role-aware assignment restrictions and audit history.
+- Overdue, due-soon, assigned-to-me and status summaries, plus a React stewardship workspace.
+- Manual task coordination only: no email, SMS, calling, marketing automation or external CRM integration.
+
 ## Stack
 React 19, TypeScript, Vite, Node.js 22, Express 5, MongoDB 8, Mongoose 8, Zod, Pino, Vitest, Supertest and GitHub Actions.
 
@@ -54,6 +61,8 @@ Checks: `npm run typecheck`, `npm test`, `npm run build`, `npm audit --omit=dev`
 - `GET|POST /api/v1/campaigns`, `PATCH /api/v1/campaigns/:id/status`
 - `GET|POST /api/v1/contributions`, `POST /api/v1/contributions/:id/void`
 - `GET /api/v1/fundraising/summary`
+- `GET|POST /api/v1/stewardship/tasks`, `PATCH /api/v1/stewardship/tasks/:id/status`
+- `GET /api/v1/stewardship/summary`
 - `GET /api/v1/audit-events` (owner/admin)
 - `GET /api/v1/health/live`, `GET /api/v1/health/ready`, `GET /api/v1/platform`
 
