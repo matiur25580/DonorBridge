@@ -1,19 +1,23 @@
 # DonorBridge
 
-DonorBridge is a nonprofit fundraising and donor relationship platform designed to connect supporter records, campaigns, contributions, recurring-gift operations and transparent impact reporting.
+DonorBridge is a nonprofit fundraising and supporter relationship operations platform. It provides organization-scoped supporter records, campaign planning and a foundation for transparent fundraising operations.
 
-## Milestone 1 — Enterprise foundation
+## Milestones
 
-This milestone establishes a typed MERN monorepo, React dashboard shell, Express API foundation, MongoDB connectivity, environment validation, structured redacted logging, security middleware, health probes, automated tests, Docker Compose and CI.
+### M1 — Enterprise foundation
+Typed MERN monorepo, React 19 + Vite, Express 5 + TypeScript, MongoDB/Mongoose, Zod configuration, structured redacted logging, security middleware, health probes, tests, Docker and CI.
 
-### Stack
-- Frontend: React 19, TypeScript, Vite
-- API: Node.js 22, Express 5, TypeScript
-- Data: MongoDB 8, Mongoose 8
-- Validation: Zod
-- Security: Helmet, explicit CORS, bounded JSON body parser
-- Logging: Pino with sensitive-field redaction
-- Quality: Vitest, Supertest, GitHub Actions
+### M2 — Identity, tenant boundaries and fundraising operations
+- Organization registration and login with scrypt password hashing.
+- Short-lived HMAC-SHA256 access tokens and opaque refresh tokens stored only as SHA-256 hashes; refresh rotation and logout revocation.
+- Organization membership and role checks on every protected request. Tenant scope is derived from the authenticated membership, never a client-supplied organization ID.
+- Roles: owner, admin, fundraiser and viewer. Writes are role-gated.
+- Tenant-scoped supporter directory with search, pagination, contact preferences, consent timestamp and archive instead of destructive deletion.
+- Campaign creation, goal/currency validation and explicit draft/active/paused/completed transitions.
+- Organization-scoped audit event history and a functional React workspace.
+
+## Stack
+React 19, TypeScript, Vite, Node.js 22, Express 5, MongoDB 8, Mongoose 8, Zod, Pino, Vitest, Supertest and GitHub Actions.
 
 ## Local development
 
@@ -21,6 +25,7 @@ Requirements: Node.js 22+, npm 10+, MongoDB 8+.
 
 ```bash
 cp .env.example .env
+# Replace ACCESS_TOKEN_SECRET with a unique random value (32+ characters)
 npm install
 npm run dev
 ```
@@ -30,33 +35,25 @@ API: http://localhost:4000
 Liveness: http://localhost:4000/api/v1/health/live  
 Readiness: http://localhost:4000/api/v1/health/ready
 
-Or start the containerized stack:
+Or run `docker compose up --build`.
 
-```bash
-docker compose up --build
-```
+Checks: `npm run typecheck`, `npm test`, `npm run build`, `npm audit --omit=dev`.
 
-Checks:
+## API overview
 
-```bash
-npm run typecheck
-npm test
-npm run build
-npm audit --omit=dev
-```
+- `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`
+- `GET /api/v1/me`
+- `GET|POST /api/v1/donors`, `PATCH|DELETE /api/v1/donors/:id`
+- `GET|POST /api/v1/campaigns`, `PATCH /api/v1/campaigns/:id/status`
+- `GET /api/v1/audit-events` (owner/admin)
+- `GET /api/v1/health/live`, `GET /api/v1/health/ready`, `GET /api/v1/platform`
 
-## Current scope and data integrity
+See [API reference](docs/API.md), [architecture](docs/ARCHITECTURE.md) and [security & privacy](docs/SECURITY-AND-PRIVACY.md).
 
-The dashboard currently uses illustrative, hard-coded sample figures. It is not connected to live fundraising records, payment processors, donor communications or financial systems. No real donor personal data or payment information should be entered.
+## Security and product boundaries
 
-M1 does not yet implement authentication, tenant isolation, donor CRUD, campaign persistence, contribution processing, recurring billing, receipts, tax acknowledgements or financial reconciliation. Those are later milestones.
+This milestone is an engineering prototype, not a payment processor, CRM integration, accounting ledger, regulated fundraising service or production-certified system. Do not use real donor PII, payment details, bank information, tax identifiers or sensitive beneficiary data. Use synthetic records only. Contact preference is set to none unless an operator explicitly records consent; organizations remain responsible for lawful consent and retention practices.
 
-## Security and operations
+Known hardening gaps: browser tokens are stored in localStorage by the prototype UI; production should move refresh credentials to Secure, HttpOnly, SameSite cookies with CSRF protection and a reviewed session design. Add rate limiting, MFA/SSO, account recovery, invitation workflows, membership management, transactional provisioning, stronger audit retention/immutability, backup/restore drills and DB-backed tenant-isolation/concurrency tests before production. Audit records are append-oriented by application convention, not tamper-proof. Refresh sessions expire by TTL cleanup; authorization is rechecked against live membership for every access token request.
 
-- Configure secrets through the deployment environment; never commit `.env`.
-- API logs redact authorization, cookie, password, token and email fields.
-- The API uses explicit CORS origin configuration, Helmet defaults and a 256 KB JSON body limit.
-- Readiness reports MongoDB connectivity separately from process liveness.
-- The current Docker Compose configuration is for local development and evaluation, not a hardened production deployment.
-
-See [Architecture](docs/ARCHITECTURE.md), [API](docs/API.md) and [Security & Privacy](docs/SECURITY-AND-PRIVACY.md).
+No payment gateway, bank feed, tax receipt, recurring debit, donor communication, CRM, accounting or regulator integration is implemented. Campaign goals are planning values, not collected contributions or verified fundraising totals.
