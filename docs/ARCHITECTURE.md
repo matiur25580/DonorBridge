@@ -1,24 +1,24 @@
-# Architecture — Milestone 3
+# Architecture — Milestone 4
 
 ## Components
 
-- `apps/web`: React workspace with registration/login, supporter and campaign operations, contribution recording and fundraising summaries.
+- `apps/web`: React workspace for supporter and campaign operations, manual contribution recording, fundraising summaries and donor stewardship tasks.
 - `apps/api/src/auth.ts`: identity endpoints, password hashing, HMAC access tokens, refresh rotation and live membership authorization.
-- `apps/api/src/domain.ts`: organization-scoped supporter, campaign, contribution, fundraising summary and audit endpoints.
-- `apps/api/src/models.ts`: User, Organization, RefreshSession, Donor, Campaign, Contribution and AuditEvent Mongoose models.
+- `apps/api/src/domain.ts`: organization-scoped supporter, campaign, contribution, fundraising summary, stewardship task and audit endpoints.
+- `apps/api/src/models.ts`: User, Organization, RefreshSession, Donor, Campaign, Contribution, StewardshipTask and AuditEvent Mongoose models.
 
 ## Tenant boundary
 
-A signed access token carries user and organization identifiers. The API resolves the user and organization and rechecks current membership on every protected request. The current membership role is authoritative; token role claims and client-supplied organization IDs are not used to authorize domain access. Every domain query, including donor validation, campaign validation, contribution listing, voiding and analytics, includes the authenticated organization ID.
+A signed access token carries user and organization identifiers. The API resolves the user and organization and rechecks current membership on every protected request. Current membership role is authoritative; token role claims and client-supplied organization IDs are not used to authorize domain access. Every domain query, including donor/campaign validation, contribution operations, task assignment, task listing, voiding and analytics, includes the authenticated organization ID.
 
 ## Contribution ledger
 
-A contribution is a manual operator-entered record linked to an active supporter and optionally to an organization-owned campaign. Amounts are integer minor units and currencies are stored separately. Linked campaign currency must match the entry currency. Internal contribution codes are unique within an organization but are not receipts. Entries are not edited or deleted after recording; an owner/admin can void an entry with a mandatory reason. A conditional status update makes voiding one-way under concurrent requests. Every record/void action creates an organization-scoped audit event.
+A contribution is a manual operator-entered record linked to an active supporter and optionally an organization-owned campaign. Amounts are integer minor units and currencies are stored separately. Linked campaign currency must match the entry currency. Entries are not edited or deleted after recording; owner/admin may void an entry with a mandatory reason. Voiding is a conditional one-way status update and is audited. Summaries group by currency, UTC month and campaign and exclude voided entries.
 
-## Fundraising intelligence
+## Donor stewardship
 
-Summary queries aggregate only `recorded` entries, group totals by currency, group monthly trends by UTC calendar month and group campaign performance by campaign and currency. Unlike currencies are never summed together. Voided entries remain available for audit/list filtering but are excluded from all summary calculations. Contributions without a campaign are included in overall currency totals and monthly trend but not campaign-level performance.
+A task is an internal work item linked to an active supporter and optionally an organization-owned campaign. Tasks have a generated tenant-unique code, type, priority, due date, status and organization-member assignee. An omitted assignee defaults to the authenticated user. Outreach-oriented task types require the supporter to have both a recorded consent timestamp and a non-none contact preference; data/campaign review tasks remain internal. Fundraisers may update tasks assigned to themselves; owner/admin may update any task in the organization. Task lifecycle transitions are validated and completion records actor/time. Summary endpoints report counts by state, overdue tasks, tasks due in the next seven days and the current user's open workload.
 
-## Consistency and limitations
+## Operational boundaries
 
-Campaign validation and contribution creation are separate operations, not a multi-document MongoDB transaction. The contribution record is the authoritative manual ledger entry for this prototype, not proof of bank settlement. Audit records are append-oriented by application convention, not immutable. Add MongoDB-backed integration tests for tenant boundaries, indexes, aggregate correctness and concurrent writes before production. Existing identity/session hardening gaps remain as documented in the security guide.
+Stewardship tasks do not send messages, place calls, schedule external communication or integrate with a CRM. Consent metadata is an operational gate, not a legal compliance determination or full consent-management system. Contribution entries are not proof of settlement. Audit records are append-oriented by application convention, not immutable. Add MongoDB-backed integration tests for tenant isolation, indexes, aggregate correctness and concurrent task/ledger writes before production.
