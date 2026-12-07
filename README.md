@@ -66,7 +66,7 @@ Checks: `npm run typecheck`, `npm test`, `npm run build`, `npm audit --omit=dev`
 - `GET /api/v1/audit-events` (owner/admin)
 - `GET /api/v1/health/live`, `GET /api/v1/health/ready`, `GET /api/v1/platform`
 
-See [API reference](docs/API.md), [architecture](docs/ARCHITECTURE.md) and [security & privacy](docs/SECURITY-AND-PRIVACY.md).
+See [API reference](docs/API.md), [architecture](docs/ARCHITECTURE.md), [security & privacy](docs/SECURITY-AND-PRIVACY.md) and [security test matrix](docs/security-test-matrix.md).
 
 ## Security and product boundaries
 
