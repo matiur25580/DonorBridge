@@ -3,7 +3,21 @@ const scrypt=promisify(scryptCallback);const router=Router();const ACCESS_TTL=15
 async function hashPassword(password:string,salt:string){return (await scrypt(password,salt,64) as Buffer).toString("hex");}
 function hashToken(token:string){return createHash("sha256").update(token).digest("hex");}
 function signAccess(userId:string,organizationId:string,role:OrganizationRole){const payload=Buffer.from(JSON.stringify({sub:userId,org:organizationId,role,exp:Date.now()+ACCESS_TTL})).toString("base64url");const sig=createHmac("sha256",secret).update(payload).digest("base64url");return payload+"."+sig;}
-function verifyAccess(token:string):{sub:string;org:string;exp:number}|null{const [payload,signature]=token.split(".");if(!payload||!signature)return null;const expected=createHmac("sha256",secret).update(payload).digest();let actual:Buffer;try{actual=Buffer.from(signature,"base64url");}catch{return null;}if(actual.length!==expected.length||!timingSafeEqual(actual,expected))return null;try{const data=JSON.parse(Buffer.from(payload,"base64url").toString()) as {sub:string;org:string;exp:number};if(!data.sub||!data.org||!Number.isFinite(data.exp)||data.exp<Date.now())return null;return data;}catch{return null;}}
+export function verifyAccess(token:string):{sub:string;org:string;role:OrganizationRole;exp:number}|null{
+ try{
+  const parts=token.split(".");
+  if(parts.length!==2)return null;
+  const [payload,signature]=parts;
+  if(!payload||!signature||!/^[A-Za-z0-9_-]+$/.test(payload)||!/^[A-Za-z0-9_-]+$/.test(signature))return null;
+  const payloadBytes=Buffer.from(payload,"base64url"),actual=Buffer.from(signature,"base64url");
+  if(payloadBytes.toString("base64url")!==payload||actual.toString("base64url")!==signature)return null;
+  const expected=createHmac("sha256",secret).update(payload).digest();
+  if(actual.length!==expected.length||!timingSafeEqual(actual,expected))return null;
+  const data=JSON.parse(payloadBytes.toString()) as {sub?:unknown;org?:unknown;role?:unknown;exp?:unknown};
+  if(typeof data.sub!=="string"||!data.sub||typeof data.org!=="string"||!data.org||!roles.includes(data.role as OrganizationRole)||typeof data.exp!=="number"||!Number.isFinite(data.exp)||data.exp<=Date.now())return null;
+  return {sub:data.sub,org:data.org,role:data.role as OrganizationRole,exp:data.exp};
+ }catch{return null;}
+}
 async function issueSession(userId:string,organizationId:string,role:OrganizationRole){const accessToken=signAccess(userId,organizationId,role);const refreshToken=randomBytes(48).toString("base64url");await RefreshSession.create({userId,organizationId,tokenHash:hashToken(refreshToken),expiresAt:new Date(Date.now()+REFRESH_TTL)});return {accessToken,refreshToken,tokenType:"Bearer",expiresIn:900};}
 const credentials=z.object({email:z.string().email().max(254),password:z.string().min(12).max(128)});const registerSchema=credentials.extend({name:z.string().trim().min(2).max(100),organizationName:z.string().trim().min(2).max(120)});
 router.post("/auth/register",async(req,res,next)=>{try{const input=registerSchema.parse(req.body);const email=input.email.toLowerCase();if(await User.exists({email}))return res.status(409).json({error:{code:"EMAIL_IN_USE",message:"An account with this email already exists"}});const salt=randomBytes(16).toString("hex");const passwordHash=await hashPassword(input.password,salt);const slugBase=input.organizationName.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,48)||"nonprofit";const slug=slugBase+"-"+randomBytes(3).toString("hex");let organization:any;let user:any;try{organization=await Organization.create({name:input.organizationName,slug,members:[]});user=await User.create({name:input.name,email,passwordSalt:salt,passwordHash});organization.members.push({userId:user._id,role:"owner"});await organization.save();}catch(error){if(user)await User.deleteOne({_id:user._id});if(organization)await Organization.deleteOne({_id:organization._id});throw error;}const tokens=await issueSession(String(user._id),String(organization._id),"owner");return res.status(201).json({data:{user:{id:String(user._id),name:user.name,email:user.email},organization:{id:String(organization._id),name:organization.name,role:"owner"},...tokens}});}catch(error){next(error);}});
