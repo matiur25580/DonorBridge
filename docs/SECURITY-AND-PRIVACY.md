@@ -14,3 +14,8 @@
 - Browser prototype stores access and refresh tokens in localStorage. Replace with Secure HttpOnly SameSite cookie-based refresh/session handling and CSRF protection before production.
 - Not implemented: payment processing, bank feeds, reconciliation, tax receipt generation, recurring debit, CRM/accounting integrations, communication automation, rate limiting, MFA, SSO, account recovery, invitations, data-subject request workflows, retention automation or immutable audit storage.
 - Production requires privacy/security review, threat model, backup/restore verification, monitoring, abuse controls and MongoDB-backed isolation/concurrency tests.
+
+
+## Automated assurance matrix
+
+See [security test matrix](security-test-matrix.md) for route-level automated evidence and prioritized P0/P1/P2 gaps.
