@@ -14,7 +14,7 @@ export function verifyAccess(token:string):{sub:string;org:string;role:Organizat
   const expected=createHmac("sha256",secret).update(payload).digest();
   if(actual.length!==expected.length||!timingSafeEqual(actual,expected))return null;
   const data=JSON.parse(payloadBytes.toString()) as {sub?:unknown;org?:unknown;role?:unknown;exp?:unknown};
-  if(typeof data.sub!=="string"||!data.sub||typeof data.org!=="string"||!data.org||!roles.includes(data.role as OrganizationRole)||typeof data.exp!=="number"||!Number.isFinite(data.exp)||data.exp<=Date.now())return null;
+  if(typeof data.sub!=="string"||!data.sub||typeof data.org!=="string"||!data.org||!["owner","admin","fundraiser","viewer"].includes(data.role as OrganizationRole)||typeof data.exp!=="number"||!Number.isFinite(data.exp)||data.exp<=Date.now())return null;
   return {sub:data.sub,org:data.org,role:data.role as OrganizationRole,exp:data.exp};
  }catch{return null;}
 }
