@@ -60,7 +60,7 @@ Amounts use positive integer minor units and a three-letter currency code. A lin
 |---|---|---|---|
 | GET | `/stewardship/tasks?page=1&limit=20&status=&assignedTo=` | Any active member | Tenant-scoped task list; `assignedTo=me` filters to current user |
 | POST | `/stewardship/tasks` | owner, admin, fundraiser | Creates task for active supporter; optional campaign/assignee must belong to same organization |
-| PATCH | `/stewardship/tasks/:id/status` | owner, admin, fundraiser | Applies lifecycle transition; fundraiser may update only assigned tasks |
+| PATCH | `/stewardship/tasks/:id/status` | owner, admin, fundraiser | Applies lifecycle transition; fundraiser may update only tasks explicitly assigned to their own user account (unassigned tasks are not editable by fundraisers) |
 | GET | `/stewardship/summary` | Any active member | Status, overdue, due-soon and assigned-to-me summaries |
 
 Task types: `thank_you`, `contact_follow_up`, `data_review`, `campaign_review`; priorities: low, normal, high. Outreach task types require recorded consent timestamp and a permitted contact preference. Lifecycle: open → in_progress/cancelled; in_progress → open/completed/cancelled; completed/cancelled are terminal. Tasks coordinate work only: no email, SMS, calling, marketing automation or CRM sync is implemented.

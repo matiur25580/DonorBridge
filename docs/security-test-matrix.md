@@ -10,7 +10,7 @@ This matrix distinguishes existing automated evidence from assurance gaps. An un
 | Authentication boundary | Unauthenticated requests rejected for every mounted protected route/method; malformed bearer token rejected | No DB-backed access-token expiry/revocation integration tests in this change |
 | Input boundaries | Registration validation and refresh-token shape validation | Domain schema coverage remains partial |
 | Financial workflow boundary | Protected contribution read/write/void and fundraising summary routes reject anonymous access | No database-backed ledger/void/aggregation invariants |
-| Stewardship boundary | Protected task list/create/status and summary routes reject anonymous access | No full role/consent/assignment integration matrix |
+| Stewardship boundary | Protected task list/create/status and summary routes reject anonymous access; pure authorization test covers assigned, other-user, unassigned and missing assignee cases | No database-backed role/consent/assignment integration matrix |
 
 ## P0 — before production use
 
@@ -26,7 +26,7 @@ This matrix distinguishes existing automated evidence from assurance gaps. An un
 ## P1 — high-value workflow assurance
 
 - Consent withdrawal followed by attempted outreach task creation; verify contact preference and consent timestamp gates.
-- Verify fundraiser cannot update another member's task; viewer cannot perform writes; owner/admin privileges are limited to documented actions.
+- Verify fundraiser cannot update another member's or unassigned task; viewer cannot perform writes; owner/admin privileges are limited to documented actions.
 - Campaign lifecycle transition tests, campaign currency matching, active-supporter requirement and archived-supporter rejection.
 - Contribution integer amount/currency/date validation, date-range ordering, void reason length and exclusion of voided entries from all analytics.
 - Stewardship task type, due date, priority, assignee membership, lifecycle and terminal-state validation.
