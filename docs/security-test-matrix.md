@@ -7,14 +7,14 @@ This matrix distinguishes existing automated evidence from assurance gaps. An un
 | Area | Automated evidence | Remaining limitation |
 |---|---|---|
 | HTTP foundation | Liveness, disconnected MongoDB readiness, platform metadata, 404 envelope, malformed JSON, security headers and request ID | No connected MongoDB readiness test or full CORS/body-limit matrix |
-| Authentication boundary | Unauthenticated requests rejected for every mounted protected route/method; malformed bearer token rejected | No DB-backed access-token expiry/revocation integration tests in this change |
+| Authentication boundary | Unauthenticated requests rejected for every mounted protected route/method; malformed bearer token rejected; MongoDB-backed integration verifies membership removal invalidates an issued access token | Broader account disablement, role change and refresh-session lifecycle cases need additional coverage |
 | Input boundaries | Registration validation and refresh-token shape validation | Domain schema coverage remains partial |
 | Financial workflow boundary | Protected contribution read/write/void and fundraising summary routes reject anonymous access | No database-backed ledger/void/aggregation invariants |
 | Stewardship boundary | Protected task list/create/status and summary routes reject anonymous access; pure authorization test covers assigned, other-user, unassigned and missing assignee cases | No database-backed role/consent/assignment integration matrix |
 
 ## P0 — before production use
 
-- MongoDB-backed two-organization isolation tests for supporter, campaign, contribution, stewardship, analytics and audit records.
+- MongoDB-backed two-organization donor isolation and foreign-donor contribution rejection are covered; campaign, contribution listing, stewardship, analytics and audit records still need their own tenant fixtures.
 - Cross-tenant related-reference tests for contribution donor/campaign links and stewardship donor/campaign/assignee links.
 - Complete role matrix: viewer read-only; fundraiser limited to assigned stewardship tasks and allowed operational writes; owner/admin-only archive, contribution void and audit access.
 - Access-token expiry, tampering, secret rotation, disabled-user and membership removal/downgrade tests.
