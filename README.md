@@ -55,7 +55,7 @@ Readiness: http://localhost:4000/api/v1/health/ready
 The production-mode API container requires an explicit secret. Before starting the stack, set a unique secret of at least 32 characters in the untracked `.env` file:
 
 ```bash
-printf '\\nACCESS_TOKEN_SECRET=%s\\n' "$(openssl rand -base64 48)" >> .env
+printf '\nACCESS_TOKEN_SECRET=%s\n' "$(openssl rand -base64 48)" >> .env
 docker compose up --build
 ```
 
