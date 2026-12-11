@@ -39,17 +39,27 @@ Requirements: Node.js 22+, npm 10+, MongoDB 8+.
 
 ```bash
 cp .env.example .env
-# Replace ACCESS_TOKEN_SECRET with a unique random value (32+ characters)
 npm install
 npm run dev
 ```
+
+Local development uses a clearly marked development-only fallback signing secret when `ACCESS_TOKEN_SECRET` is unset. Never use that fallback outside local development.
 
 Web: http://localhost:5173  
 API: http://localhost:4000  
 Liveness: http://localhost:4000/api/v1/health/live  
 Readiness: http://localhost:4000/api/v1/health/ready
 
-Or run `docker compose up --build`.
+### Docker Compose
+
+The production-mode API container requires an explicit secret. Before starting the stack, set a unique secret of at least 32 characters in the untracked `.env` file:
+
+```bash
+printf '\\nACCESS_TOKEN_SECRET=%s\\n' "$(openssl rand -base64 48)" >> .env
+docker compose up --build
+```
+
+Compose fails immediately with a clear configuration error if `ACCESS_TOKEN_SECRET` is missing. Do not commit `.env` or copy a generated secret into source control.
 
 Checks: `npm run typecheck`, `npm test`, `npm run build`, `npm audit --omit=dev`.
 
