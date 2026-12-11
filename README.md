@@ -23,11 +23,12 @@ Typed MERN monorepo, React 19 + Vite, Express 5 + TypeScript, MongoDB/Mongoose, 
 - Currency-aware fundraising totals, monthly trend and campaign performance summaries derived only from recorded, non-voided entries.
 - React contribution workspace, role-aware workflows, audit events, API tests and operational/privacy documentation.
 
-### M4 — Consent-aware donor stewardship
-- Tenant-scoped donor follow-up tasks with type, priority, due date, optional campaign and organization-member assignment.
+### M4 — Consent-aware donor stewardship (API/domain)
+- Tenant-scoped donor follow-up task APIs with type, priority, due date, optional campaign and organization-member assignment.
 - Outreach task creation requires a recorded contact consent timestamp and a permitted contact preference.
 - Explicit open → in-progress → completed/cancelled lifecycle with role-aware assignment restrictions and audit history.
-- Overdue, due-soon, assigned-to-me and status summaries, plus a React stewardship workspace.
+- Overdue, due-soon, assigned-to-me and status summary endpoints.
+- **Frontend status:** the current React workspace does not yet expose the stewardship task UI or summary. The API capability is implemented; the React stewardship workspace remains future work.
 - Manual task coordination only: no email, SMS, calling, marketing automation or external CRM integration.
 
 ## Stack
@@ -55,7 +56,7 @@ Readiness: http://localhost:4000/api/v1/health/ready
 The production-mode API container requires an explicit secret. Before starting the stack, set a unique secret of at least 32 characters in the untracked `.env` file:
 
 ```bash
-printf '\nACCESS_TOKEN_SECRET=%s\n' "$(openssl rand -base64 48)" >> .env
+printf '\\nACCESS_TOKEN_SECRET=%s\\n' "$(openssl rand -base64 48)" >> .env
 docker compose up --build
 ```
 
@@ -85,7 +86,6 @@ This milestone is an engineering prototype, not a payment processor, CRM integra
 Known hardening gaps: browser tokens are stored in localStorage by the prototype UI; production should move refresh credentials to Secure, HttpOnly, SameSite cookies with CSRF protection and a reviewed session design. Add rate limiting, MFA/SSO, account recovery, invitation workflows, membership management, transactional provisioning, stronger audit retention/immutability, backup/restore drills and DB-backed tenant-isolation/concurrency tests before production. Audit records are append-oriented by application convention, not tamper-proof. Refresh sessions expire by TTL cleanup; authorization is rechecked against live membership for every access token request.
 
 No payment gateway, bank feed, tax receipt generation, recurring debit, donor communication, CRM, accounting or regulator integration is implemented. Contribution records are manual operator-entered records and do not independently verify settlement or reconcile with a bank. Campaign goals are planning values, not collected contributions or verified fundraising totals.
-
 
 ---
 
