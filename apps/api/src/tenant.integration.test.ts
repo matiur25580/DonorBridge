@@ -23,7 +23,7 @@ describe("DonorBridge tenant isolation integration", () => {
   });
 
   async function register(label: string) {
-    const response = await request(app).post("/api/v1/auth/register").send({
+    const response = await request(app).post("/api/v1/auth/register").set("Origin", process.env.WEB_ORIGIN ?? "http://localhost:5173").set("X-CSRF-Protection", "1").send({
       organizationName: `DonorBridge ${label}`,
       name: `Test ${label}`,
       email: `${label.toLowerCase()}-${Date.now()}-${Math.random().toString(16).slice(2)}@example.test`,
