@@ -9,7 +9,7 @@ Typed MERN monorepo, React 19 + Vite, Express 5 + TypeScript, MongoDB/Mongoose, 
 
 ### M2 — Identity, tenant boundaries and fundraising operations
 - Organization registration and login with scrypt password hashing.
-- Short-lived HMAC-SHA256 access tokens and opaque refresh tokens stored only as SHA-256 hashes; refresh rotation and logout revocation.
+- Short-lived HMAC-SHA256 access tokens held in browser memory, plus opaque refresh tokens stored only as SHA-256 hashes and delivered in HttpOnly, SameSite cookies (Secure in production); refresh rotation, Origin + custom-header CSRF protection and logout revocation.
 - Organization membership and role checks on every protected request. Tenant scope is derived from the authenticated membership, never a client-supplied organization ID.
 - Roles: owner, admin, fundraiser and viewer. Writes are role-gated.
 - Tenant-scoped supporter directory with search, pagination, contact preferences, consent timestamp and archive instead of destructive deletion.
@@ -83,7 +83,7 @@ See [API reference](docs/API.md), [architecture](docs/ARCHITECTURE.md), [securit
 
 This milestone is an engineering prototype, not a payment processor, CRM integration, accounting ledger, regulated fundraising service or production-certified system. Do not use real donor PII, payment details, bank information, tax identifiers or sensitive beneficiary data. Use synthetic records only. Contact preference is set to none unless an operator explicitly records consent; organizations remain responsible for lawful consent and retention practices.
 
-Known hardening gaps: browser tokens are stored in localStorage by the prototype UI; production should move refresh credentials to Secure, HttpOnly, SameSite cookies with CSRF protection and a reviewed session design. Add rate limiting, MFA/SSO, account recovery, invitation workflows, membership management, transactional provisioning, stronger audit retention/immutability, backup/restore drills and DB-backed tenant-isolation/concurrency tests before production. Audit records are append-oriented by application convention, not tamper-proof. Refresh sessions expire by TTL cleanup; authorization is rechecked against live membership for every access token request.
+Remaining hardening gaps include rate limiting, MFA/SSO, account recovery, invitation workflows, membership management, transactional provisioning, stronger audit retention/immutability, backup/restore drills and DB-backed tenant-isolation/concurrency tests before production. Deploy the browser and API same-site behind HTTPS/reverse proxy so the SameSite refresh cookie is sent only to the intended application origin; review cookie, proxy and CORS settings for the target deployment. Audit records are append-oriented by application convention, not tamper-proof. Refresh sessions expire by TTL cleanup; authorization is rechecked against live membership for every access token request.
 
 No payment gateway, bank feed, tax receipt generation, recurring debit, donor communication, CRM, accounting or regulator integration is implemented. Contribution records are manual operator-entered records and do not independently verify settlement or reconcile with a bank. Campaign goals are planning values, not collected contributions or verified fundraising totals.
 
