@@ -46,3 +46,9 @@ This matrix distinguishes existing automated evidence from assurance gaps. An un
 ## Validation
 
 Run `npm run typecheck`, `npm test`, `npm run build` and `npm audit --omit=dev` at repository root. CI evidence applies only to the exact PR head SHA. No deployment, payment processing, settlement verification or compliance certification is implied.
+
+
+## Transactional organization provisioning
+- [x] Successful registration persists one user, organization, owner membership and refresh session together.
+- [x] Concurrent registrations for the same email produce one successful identity and no orphan organization/session records.
+- [x] CI and Docker Compose run MongoDB as a single-node replica set so transaction behavior is exercised rather than silently skipped.
