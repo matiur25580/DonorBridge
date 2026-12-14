@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import mongoose from "mongoose";
 import request from "supertest";
 import { createApp } from "./app.js";
-import { Organization } from "./models.js";
+import { Organization, RefreshSession, User } from "./models.js";
 
 const app = createApp();
 const mongoUri = process.env.MONGODB_URI;
@@ -82,4 +82,26 @@ describe("DonorBridge tenant isolation integration", () => {
     expect(response.status).toBe(401);
     expect(response.body.error.code).toBe("MEMBERSHIP_INACTIVE");
   });
+  it("provisions one complete organization identity when duplicate registrations race", async () => {
+    const email = `registration-race-${Date.now()}@example.test`;
+    const registerSameEmail = () => request(app)
+      .post("/api/v1/auth/register")
+      .set("Origin", process.env.WEB_ORIGIN ?? "http://localhost:5173")
+      .set("X-CSRF-Protection", "1")
+      .send({
+        organizationName: "DonorBridge Registration Race",
+        name: "Synthetic Registration",
+        email,
+        password: "DonorBridge-Integration-Password-42!",
+      });
+
+    const responses = await Promise.all([registerSameEmail(), registerSameEmail()]);
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+    expect(await User.countDocuments({ email })).toBe(1);
+    expect(await Organization.countDocuments({ name: "DonorBridge Registration Race" })).toBe(1);
+    expect(await RefreshSession.countDocuments({})).toBe(1);
+    const organization = await Organization.findOne({ name: "DonorBridge Registration Race" }).lean();
+    expect(organization?.members).toHaveLength(1);
+  });
+
 });
