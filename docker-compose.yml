@@ -2,13 +2,14 @@ services:
   mongo:
     image: mongo:8
     restart: unless-stopped
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     ports: ["27017:27017"]
     volumes: [donorbridge_mongo:/data/db]
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'try { rs.status().ok } catch (e) { rs.initiate({_id: \"rs0\", members: [{_id: 0, host: \"mongo:27017\"}]}).ok }'"]
       interval: 10s
-      timeout: 5s
-      retries: 8
+      timeout: 10s
+      retries: 12
   api:
     build:
       context: .
@@ -16,7 +17,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 4000
-      MONGODB_URI: mongodb://mongo:27017/donorbridge
+      MONGODB_URI: mongodb://mongo:27017/donorbridge?replicaSet=rs0
       WEB_ORIGIN: http://localhost:5173
       LOG_LEVEL: info
       ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:?Set ACCESS_TOKEN_SECRET in .env (minimum 32 characters)}
